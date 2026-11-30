@@ -5,7 +5,7 @@ using Autofac.Features.Metadata;
 using Autofac.Features.OwnedInstances;
 using Autofac.Pooling.Tests.Common;
 
-namespace Autofac.Pooling.Test;
+namespace Autofac.Pooling.Specification.Test;
 
 public class ImplicitRelationshipTests
 {

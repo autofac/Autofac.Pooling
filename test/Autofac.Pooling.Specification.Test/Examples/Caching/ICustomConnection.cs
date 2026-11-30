@@ -3,7 +3,7 @@
 
 using Autofac.Core;
 
-namespace Autofac.Pooling.Test.Examples.Caching;
+namespace Autofac.Pooling.Specification.Test.Examples.Caching;
 
 /// <summary>
 /// A connection-like service that is expensive enough to be worth pooling.

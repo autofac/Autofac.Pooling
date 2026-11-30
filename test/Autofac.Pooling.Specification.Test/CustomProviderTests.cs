@@ -4,7 +4,7 @@
 using Autofac.Pooling.Tests.Common;
 using Microsoft.Extensions.ObjectPool;
 
-namespace Autofac.Pooling.Test;
+namespace Autofac.Pooling.Specification.Test;
 
 public class CustomProviderTests
 {

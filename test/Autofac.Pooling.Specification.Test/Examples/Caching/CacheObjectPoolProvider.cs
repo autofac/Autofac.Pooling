@@ -4,7 +4,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.ObjectPool;
 
-namespace Autofac.Pooling.Test.Examples.Caching;
+namespace Autofac.Pooling.Specification.Test.Examples.Caching;
 
 /// <summary>
 /// An <see cref="ObjectPoolProvider"/> that backs each pool it creates with a

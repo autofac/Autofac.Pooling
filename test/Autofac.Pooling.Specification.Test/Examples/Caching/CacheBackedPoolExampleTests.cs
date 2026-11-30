@@ -3,7 +3,7 @@
 
 using Microsoft.Extensions.Caching.Memory;
 
-namespace Autofac.Pooling.Test.Examples.Caching;
+namespace Autofac.Pooling.Specification.Test.Examples.Caching;
 
 /// <summary>
 /// End-to-end example showing how to back a pooled registration with a custom

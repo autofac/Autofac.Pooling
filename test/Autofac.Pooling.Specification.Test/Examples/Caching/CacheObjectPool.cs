@@ -6,7 +6,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.ObjectPool;
 
-namespace Autofac.Pooling.Test.Examples.Caching;
+namespace Autofac.Pooling.Specification.Test.Examples.Caching;
 
 /// <summary>
 /// An <see cref="ObjectPool{T}"/> that stores a single pooled instance of

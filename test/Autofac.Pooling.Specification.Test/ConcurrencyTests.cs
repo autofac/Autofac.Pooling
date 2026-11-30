@@ -4,7 +4,7 @@
 using Autofac.Core;
 using Autofac.Pooling.Tests.Common;
 
-namespace Autofac.Pooling.Test;
+namespace Autofac.Pooling.Specification.Test;
 
 public class ConcurrencyTests
 {

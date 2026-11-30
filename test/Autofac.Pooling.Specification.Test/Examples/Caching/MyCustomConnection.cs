@@ -3,7 +3,7 @@
 
 using Autofac.Core;
 
-namespace Autofac.Pooling.Test.Examples.Caching;
+namespace Autofac.Pooling.Specification.Test.Examples.Caching;
 
 /// <summary>
 /// A pooled implementation of <see cref="ICustomConnection"/> that records its

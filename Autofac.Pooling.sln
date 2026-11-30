@@ -26,6 +26,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{601EEBDE-1
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Autofac.Pooling.Test", "test\Autofac.Pooling.Test\Autofac.Pooling.Test.csproj", "{C248FC1D-F1E5-4A22-B8E6-5788D41D93E0}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Autofac.Pooling.Specification.Test", "test\Autofac.Pooling.Specification.Test\Autofac.Pooling.Specification.Test.csproj", "{B126CE78-DF53-5331-BB81-97C741F9E9EC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -40,6 +42,10 @@ Global
 		{C248FC1D-F1E5-4A22-B8E6-5788D41D93E0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C248FC1D-F1E5-4A22-B8E6-5788D41D93E0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C248FC1D-F1E5-4A22-B8E6-5788D41D93E0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B126CE78-DF53-5331-BB81-97C741F9E9EC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B126CE78-DF53-5331-BB81-97C741F9E9EC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B126CE78-DF53-5331-BB81-97C741F9E9EC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B126CE78-DF53-5331-BB81-97C741F9E9EC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -47,6 +53,7 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{A2327250-D640-4184-93A9-9465BAAB6E3D} = {45B2D8D2-339F-4CA7-AD60-B5755B3F09DE}
 		{C248FC1D-F1E5-4A22-B8E6-5788D41D93E0} = {601EEBDE-152D-44DB-9F4E-225F4F2AB129}
+		{B126CE78-DF53-5331-BB81-97C741F9E9EC} = {601EEBDE-152D-44DB-9F4E-225F4F2AB129}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {22E71C8C-1CCC-4AD2-92D1-E3633CF6DFA4}

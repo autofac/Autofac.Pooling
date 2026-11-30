@@ -6,7 +6,7 @@ using Autofac.Pooling.Tests.Common;
 
 namespace Autofac.Pooling.Specification.Test;
 
-public class LifetimeScopeTests
+public class PooledLifetimeScopeTests
 {
     [Fact]
     public void EachNestedScopeGetsOwnInstanceFromPool()

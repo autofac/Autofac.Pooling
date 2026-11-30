@@ -6,10 +6,10 @@ using Microsoft.Extensions.ObjectPool;
 
 namespace Autofac.Pooling.Specification.Test;
 
-public class CustomProviderTests
+public class CustomPoolProviderTests
 {
     [Fact]
-    public void Provider_RegistersAndResolves()
+    public void ResolvesPooledInstanceFromCustomProvider()
     {
         var builder = new ContainerBuilder();
 
@@ -32,7 +32,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_BuildsThePoolExactlyOnce()
+    public void CustomProviderBuildsPoolOnceAcrossScopes()
     {
         var builder = new ContainerBuilder();
 
@@ -57,7 +57,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_ConstructionGoesThroughAutofac()
+    public void CustomProviderInstancesAreConstructedByContainer()
     {
         var builder = new ContainerBuilder();
 
@@ -90,7 +90,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_PooledComponentHooksFire()
+    public void PooledComponentHooksFireWithCustomProvider()
     {
         var builder = new ContainerBuilder();
 
@@ -125,7 +125,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_RegistrationPolicyStillApplies()
+    public void PolicyAppliesAlongsideCustomProvider()
     {
         var builder = new ContainerBuilder();
 
@@ -154,7 +154,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_SharedAcrossTypesUsesSameProviderInstance()
+    public void SharedProviderBuildsOnePoolPerPooledType()
     {
         var builder = new ContainerBuilder();
 
@@ -184,7 +184,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_PerTypeDifferentProvidersDoNotCrossTalk()
+    public void SeparateProvidersPerTypeDoNotInterfere()
     {
         var builder = new ContainerBuilder();
 
@@ -214,7 +214,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_MatchingScopeVariant()
+    public void MatchingScopeUsesCustomProvider()
     {
         var builder = new ContainerBuilder();
 
@@ -238,7 +238,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_MatchingScopeVariantWithPolicy()
+    public void MatchingScopePolicyAppliesAlongsideCustomProvider()
     {
         var builder = new ContainerBuilder();
 
@@ -264,7 +264,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_DisposableCustomPoolDisposedAtShutdown()
+    public void ContainerDisposalDisposesInstancesRetainedByCustomPool()
     {
         var builder = new ContainerBuilder();
 
@@ -292,7 +292,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public async Task Provider_CanUseConcurrently()
+    public async Task CustomProviderSupportsConcurrentScopes()
     {
         var builder = new ContainerBuilder();
 
@@ -319,7 +319,7 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_OverloadBindsToProviderFactory()
+    public void ProviderFactoryOverloadSelectedForObjectPoolProviderLambda()
     {
         var builder = new ContainerBuilder();
 

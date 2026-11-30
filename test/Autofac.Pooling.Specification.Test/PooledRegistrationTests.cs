@@ -8,7 +8,7 @@ namespace Autofac.Pooling.Specification.Test;
 public class PooledRegistrationTests
 {
     [Fact]
-    public void PooledInstancePerMatchingLifetimeScope_RegistersAndResolves()
+    public void MatchingScopeRegistrationReturnsInstanceToPoolWhenScopeEnds()
     {
         var builder = new ContainerBuilder();
 
@@ -34,7 +34,7 @@ public class PooledRegistrationTests
     }
 
     [Fact]
-    public void PooledInstancePerLifetimeScope_LifetimeOverriddenAfterPoolingSkipsPoolRegistrations()
+    public void OverridingLifetimeAfterPoolingFallsBackToSingleInstance()
     {
         // Changing the lifetime after PooledInstancePerLifetimeScope means the
         // deferred callback should fall back to the original behavior and not
@@ -60,7 +60,7 @@ public class PooledRegistrationTests
     }
 
     [Fact]
-    public void PooledInstancePerLifetimeScope_DistinctPooledTypesGetDistinctPools()
+    public void DistinctPooledTypesGetDistinctPools()
     {
         // Exercises PoolService equality/hash-code: two pooled registrations
         // must resolve to independent pools rather than sharing one.
@@ -89,7 +89,7 @@ public class PooledRegistrationTests
     }
 
     [Fact]
-    public void PooledInstancePerLifetimeScope_OtherLifecycleEventsAreCompatible()
+    public void ActivatedEventIsCompatibleWithPooling()
     {
         // A non-OnRelease lifecycle event adds a CoreEventMiddleware of a
         // different event type; pooling must allow it (only OnRelease is

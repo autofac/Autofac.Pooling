@@ -13,7 +13,7 @@ public class RegistrationExtensionsTests
         => null!;
 
     [Fact]
-    public void PooledInstancePerLifetimeScope_RequiresCallbackContainer()
+    public void PooledInstancePerLifetimeScope_BuilderWithoutCallbackContainer()
     {
         // Manually create a registration builder, then call AsPooled
         var regBuilder = RegistrationBuilder.ForType<PooledComponent>();
@@ -23,7 +23,7 @@ public class RegistrationExtensionsTests
 
     [Fact]
     [SuppressMessage("CA2000", "CA2000", Justification = "The container will dispose of the object.")]
-    public void PooledInstancePerLifetimeScope_NoProvidedInstances()
+    public void PooledInstancePerLifetimeScope_RegisterInstance()
     {
         var builder = new ContainerBuilder();
 
@@ -33,7 +33,7 @@ public class RegistrationExtensionsTests
     }
 
     [Fact]
-    public void PooledInstancePerLifetimeScope_OnReleaseNotCompatible()
+    public void PooledInstancePerLifetimeScope_OnRelease()
     {
         var builder = new ContainerBuilder();
 
@@ -179,6 +179,88 @@ public class RegistrationExtensionsTests
             reg.PooledInstancePerMatchingLifetimeScope(
                 ctx => new DefaultPooledRegistrationPolicy<PooledComponent>(),
                 null!,
+                "tag"));
+    }
+
+    [Fact]
+    public void PooledInstancePerLifetimeScope_NullProviderFactory()
+    {
+        var builder = new ContainerBuilder();
+
+        var reg = builder.RegisterType<PooledComponent>()
+                         .As<IPooledService>();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            reg.PooledInstancePerLifetimeScope(
+                (Func<IComponentContext, ObjectPoolProvider>)null!));
+    }
+
+    [Fact]
+    public void PooledInstancePerLifetimeScope_NullProviderFactoryWithPolicy()
+    {
+        var builder = new ContainerBuilder();
+
+        var reg = builder.RegisterType<PooledComponent>()
+                         .As<IPooledService>();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            reg.PooledInstancePerLifetimeScope(
+                ctx => new DefaultPooledRegistrationPolicy<PooledComponent>(),
+                null!));
+    }
+
+    [Fact]
+    public void PooledInstancePerLifetimeScope_NullPolicyFactoryWithProvider()
+    {
+        var builder = new ContainerBuilder();
+
+        var reg = builder.RegisterType<PooledComponent>()
+                         .As<IPooledService>();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            reg.PooledInstancePerLifetimeScope(
+                null!,
+                ctx => new TrackingObjectPoolProvider()));
+    }
+
+    [Fact]
+    public void PooledInstancePerMatchingLifetimeScope_NullProviderFactoryWithoutPolicy()
+    {
+        var builder = new ContainerBuilder();
+
+        var reg = builder.RegisterType<PooledComponent>()
+                         .As<IPooledService>();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            reg.PooledInstancePerMatchingLifetimeScope(
+                (Func<IComponentContext, ObjectPoolProvider>)null!,
+                "tag"));
+    }
+
+    [Fact]
+    public void PooledInstancePerLifetimeScope_NullPolicyFactory()
+    {
+        var builder = new ContainerBuilder();
+
+        var reg = builder.RegisterType<PooledComponent>()
+                         .As<IPooledService>();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            reg.PooledInstancePerLifetimeScope(
+                (Func<IComponentContext, IPooledRegistrationPolicy<PooledComponent>>)null!));
+    }
+
+    [Fact]
+    public void PooledInstancePerMatchingLifetimeScope_NullPolicyFactoryWithoutProvider()
+    {
+        var builder = new ContainerBuilder();
+
+        var reg = builder.RegisterType<PooledComponent>()
+                         .As<IPooledService>();
+
+        Assert.Throws<ArgumentNullException>(() =>
+            reg.PooledInstancePerMatchingLifetimeScope(
+                (Func<IComponentContext, IPooledRegistrationPolicy<PooledComponent>>)null!,
                 "tag"));
     }
 }

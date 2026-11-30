@@ -9,7 +9,7 @@ namespace Autofac.Pooling.Test;
 public class PoolServiceTests
 {
     [Fact]
-    public void Ctor_DescriptionIncludesTheLimitType()
+    public void Description_RegistrationLimitType()
     {
         var registration = RegistrationFor<PooledComponent>();
 
@@ -40,7 +40,7 @@ public class PoolServiceTests
     }
 
     [Fact]
-    public void EqualsObject_MatchesAnotherPoolService()
+    public void EqualsObject_AnotherPoolServiceSameRegistration()
     {
         var registration = RegistrationFor<PooledComponent>();
 

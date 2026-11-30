@@ -10,7 +10,7 @@ namespace Autofac.Pooling.Test;
 public class PoolActivatorTests
 {
     [Fact]
-    public void NullServiceThrows()
+    public void Ctor_NullService()
     {
         Assert.Throws<ArgumentNullException>(() =>
             new PoolActivator<PooledComponent>(
@@ -19,7 +19,7 @@ public class PoolActivatorTests
     }
 
     [Fact]
-    public void NullPolicyFactoryThrows()
+    public void Ctor_NullPolicyFactory()
     {
         Assert.Throws<ArgumentNullException>(() =>
             new PoolActivator<PooledComponent>(
@@ -28,7 +28,7 @@ public class PoolActivatorTests
     }
 
     [Fact]
-    public void ProviderFactoryIsOptional()
+    public void Ctor_NoProviderFactory()
     {
         // The provider factory may be omitted; the default provider is used.
         using var activator = new PoolActivator<PooledComponent>(
@@ -39,7 +39,7 @@ public class PoolActivatorTests
     }
 
     [Fact]
-    public void ExposesTheLimitType()
+    public void LimitType_ProviderFactorySupplied()
     {
         using var activator = new PoolActivator<PooledComponent>(
             new UniqueService(),

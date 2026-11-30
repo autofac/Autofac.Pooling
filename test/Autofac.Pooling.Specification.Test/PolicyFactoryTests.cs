@@ -5,10 +5,10 @@ using Autofac.Pooling.Tests.Common;
 
 namespace Autofac.Pooling.Specification.Test;
 
-public class FactoryOverloadTests
+public class PolicyFactoryTests
 {
     [Fact]
-    public void PolicyFactory_RegistersAndResolves()
+    public void PolicyFactoryRegistrationResolvesAcrossScopes()
     {
         var builder = new ContainerBuilder();
 
@@ -34,7 +34,7 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public void PolicyFactory_ResolveUsesDefaultObjectPool()
+    public void PolicyFromContainerResolvesPooledInstance()
     {
         var builder = new ContainerBuilder();
 
@@ -58,7 +58,7 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public void PolicyFactory_MultipleScopesReusesInstance()
+    public void PolicyFactoryPoolReusesInstanceAcrossScopes()
     {
         var builder = new ContainerBuilder();
 
@@ -94,7 +94,7 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public void PolicyFactory_PolicyFactoryReceivesComponentContext()
+    public void PolicyFactoryReceivesComponentContext()
     {
         var builder = new ContainerBuilder();
 
@@ -126,7 +126,7 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public void PolicyFactory_WithMatchingScopeTag()
+    public void PolicyFactoryWorksWithMatchingScope()
     {
         var builder = new ContainerBuilder();
 
@@ -151,7 +151,7 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public void PolicyFactory_NonSingletonPolicySharesSameInstance()
+    public void PolicyFactoryRunsOncePerRegistration()
     {
         var builder = new ContainerBuilder();
 
@@ -179,7 +179,7 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public void PolicyFactory_DisposableRegistrationsDisposedWhenContainerIsDisposed()
+    public void ContainerDisposalDisposesInstancesRetainedByPolicyFactoryPool()
     {
         // Regression test: the policyFactory path stores a PooledInstanceContext wrapper as the pool
         // instance. That wrapper must be IDisposable and cascade disposal to the underlying
@@ -208,7 +208,7 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public async Task PolicyFactory_CanUseConcurrently()
+    public async Task PolicyFactorySupportsConcurrentScopes()
     {
         var builder = new ContainerBuilder();
 

@@ -8,7 +8,7 @@ namespace Autofac.Pooling.Test;
 public class DefaultPooledRegistrationPolicyTests
 {
     [Fact]
-    public void Ctor_MaximumRetainedUsesSuppliedValue()
+    public void Ctor_SuppliedMaximumRetained()
     {
         var policy = new DefaultPooledRegistrationPolicy<PooledComponent>(3);
 
@@ -16,7 +16,7 @@ public class DefaultPooledRegistrationPolicyTests
     }
 
     [Fact]
-    public void Ctor_MaximumRetainedUsesTwiceProcessorCount()
+    public void Ctor_DefaultMaximumRetained()
     {
         var policy = new DefaultPooledRegistrationPolicy<PooledComponent>();
 
@@ -24,7 +24,7 @@ public class DefaultPooledRegistrationPolicyTests
     }
 
     [Fact]
-    public void Ctor_ZeroMaximumRetainedIsAllowed()
+    public void Ctor_ZeroMaximumRetained()
     {
         var policy = new DefaultPooledRegistrationPolicy<PooledComponent>(0);
 
@@ -32,14 +32,14 @@ public class DefaultPooledRegistrationPolicyTests
     }
 
     [Fact]
-    public void Ctor_NegativeMaximumRetainedThrows()
+    public void Ctor_NegativeMaximumRetained()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new DefaultPooledRegistrationPolicy<PooledComponent>(-1));
     }
 
     [Fact]
-    public void Get_InvokesTheGetFromPoolCallback()
+    public void Get_GetFromPoolCallback()
     {
         var policy = new DefaultPooledRegistrationPolicy<PooledComponent>();
         using var expected = new PooledComponent();
@@ -59,7 +59,7 @@ public class DefaultPooledRegistrationPolicyTests
     }
 
     [Fact]
-    public void Return_AlwaysAcceptsTheInstance()
+    public void Return_PooledInstance()
     {
         var policy = new DefaultPooledRegistrationPolicy<PooledComponent>();
         using var instance = new PooledComponent();

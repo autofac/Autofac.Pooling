@@ -19,15 +19,31 @@ public class PoolServiceTests
     }
 
     [Fact]
-    public void Equals_SameUnderlyingRegistration()
+    public void EqualsObject_AnotherPoolServiceSameRegistration()
     {
         var registration = RegistrationFor<PooledComponent>();
 
         var first = new PoolService(registration);
-        var second = new PoolService(registration);
+        object second = new PoolService(registration);
 
         Assert.True(first.Equals(second));
-        Assert.Equal(first.GetHashCode(), second.GetHashCode());
+    }
+
+    [Fact]
+    [SuppressMessage("CA1508", "CA1508", Justification = "Deliberately exercising the Equals null branch for coverage.")]
+    public void EqualsObject_Null()
+    {
+        var service = new PoolService(RegistrationFor<PooledComponent>());
+
+        Assert.False(service.Equals(null));
+    }
+
+    [Fact]
+    public void EqualsObject_UnrelatedType()
+    {
+        var service = new PoolService(RegistrationFor<PooledComponent>());
+
+        Assert.False(service.Equals("not a pool service"));
     }
 
     [Fact]
@@ -40,31 +56,15 @@ public class PoolServiceTests
     }
 
     [Fact]
-    public void EqualsObject_AnotherPoolServiceSameRegistration()
+    public void Equals_SameUnderlyingRegistration()
     {
         var registration = RegistrationFor<PooledComponent>();
 
         var first = new PoolService(registration);
-        object second = new PoolService(registration);
+        var second = new PoolService(registration);
 
         Assert.True(first.Equals(second));
-    }
-
-    [Fact]
-    public void EqualsObject_UnrelatedType()
-    {
-        var service = new PoolService(RegistrationFor<PooledComponent>());
-
-        Assert.False(service.Equals("not a pool service"));
-    }
-
-    [Fact]
-    [SuppressMessage("CA1508", "CA1508", Justification = "Deliberately exercising the Equals null branch for coverage.")]
-    public void EqualsObject_Null()
-    {
-        var service = new PoolService(RegistrationFor<PooledComponent>());
-
-        Assert.False(service.Equals(null));
+        Assert.Equal(first.GetHashCode(), second.GetHashCode());
     }
 
     private static IComponentRegistration RegistrationFor<TComponent>()

@@ -8,6 +8,62 @@ namespace Autofac.Pooling.Specification.Test;
 public class PooledRegistrationTests
 {
     [Fact]
+    public void ActivatedEventIsCompatibleWithPooling()
+    {
+        // A non-OnRelease lifecycle event adds a CoreEventMiddleware of a
+        // different event type; pooling must allow it (only OnRelease is
+        // rejected).
+        var builder = new ContainerBuilder();
+
+        var activated = false;
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerLifetimeScope()
+               .OnActivated(args => activated = true);
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope())
+        {
+            scope.Resolve<IPooledService>();
+        }
+
+        Assert.True(activated);
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void DistinctPooledTypesGetDistinctPools()
+    {
+        // Exercises PoolService equality/hash-code: two pooled registrations
+        // must resolve to independent pools rather than sharing one.
+        var builder = new ContainerBuilder();
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerLifetimeScope();
+
+        builder.RegisterType<OtherPooledComponent>()
+               .AsSelf()
+               .PooledInstancePerLifetimeScope();
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope())
+        {
+            var first = scope.Resolve<IPooledService>();
+            var other = scope.Resolve<OtherPooledComponent>();
+
+            Assert.IsType<PooledComponent>(first);
+            Assert.NotNull(other);
+        }
+
+        container.Dispose();
+    }
+
+    [Fact]
     public void MatchingScopeRegistrationReturnsInstanceToPoolWhenScopeEnds()
     {
         var builder = new ContainerBuilder();
@@ -55,62 +111,6 @@ public class PooledRegistrationTests
         // get-from-pool hook never fired.
         Assert.Same(first, second);
         Assert.Equal(0, first.GetCalled);
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void DistinctPooledTypesGetDistinctPools()
-    {
-        // Exercises PoolService equality/hash-code: two pooled registrations
-        // must resolve to independent pools rather than sharing one.
-        var builder = new ContainerBuilder();
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerLifetimeScope();
-
-        builder.RegisterType<OtherPooledComponent>()
-               .AsSelf()
-               .PooledInstancePerLifetimeScope();
-
-        var container = builder.Build();
-
-        using (var scope = container.BeginLifetimeScope())
-        {
-            var first = scope.Resolve<IPooledService>();
-            var other = scope.Resolve<OtherPooledComponent>();
-
-            Assert.IsType<PooledComponent>(first);
-            Assert.NotNull(other);
-        }
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void ActivatedEventIsCompatibleWithPooling()
-    {
-        // A non-OnRelease lifecycle event adds a CoreEventMiddleware of a
-        // different event type; pooling must allow it (only OnRelease is
-        // rejected).
-        var builder = new ContainerBuilder();
-
-        var activated = false;
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerLifetimeScope()
-               .OnActivated(args => activated = true);
-
-        var container = builder.Build();
-
-        using (var scope = container.BeginLifetimeScope())
-        {
-            scope.Resolve<IPooledService>();
-        }
-
-        Assert.True(activated);
 
         container.Dispose();
     }

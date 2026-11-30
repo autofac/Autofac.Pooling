@@ -9,26 +9,31 @@ namespace Autofac.Pooling.Specification.Test;
 public class CustomPoolProviderTests
 {
     [Fact]
-    public void ResolvesPooledInstanceFromCustomProvider()
+    public void ContainerDisposalDisposesInstancesRetainedByCustomPool()
     {
         var builder = new ContainerBuilder();
 
-        var provider = new TrackingObjectPoolProvider();
-
         builder.RegisterType<PooledComponent>()
                .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => provider);
+               .PooledInstancePerLifetimeScope(ctx => new TrackingObjectPoolProvider());
 
         var container = builder.Build();
 
+        IPooledService captured;
+
         using (var scope = container.BeginLifetimeScope())
         {
-            var instance = scope.Resolve<IPooledService>();
-            Assert.NotNull(instance);
-            Assert.IsType<PooledComponent>(instance);
+            captured = scope.Resolve<IPooledService>();
         }
 
+        // Returned to the (custom, disposable) pool but not disposed yet.
+        Assert.Equal(0, captured.DisposeCalled);
+
+        // Disposing the container disposes the wrapper, which cascades to the disposable pool,
+        // which disposes the instances it retained.
         container.Dispose();
+
+        Assert.Equal(1, captured.DisposeCalled);
     }
 
     [Fact]
@@ -90,6 +95,112 @@ public class CustomPoolProviderTests
     }
 
     [Fact]
+    public async Task CustomProviderSupportsConcurrentScopes()
+    {
+        var builder = new ContainerBuilder();
+
+        var provider = new TrackingObjectPoolProvider();
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerLifetimeScope(ctx => provider);
+
+        var container = builder.Build();
+
+        var exception = await Record.ExceptionAsync(async () =>
+        {
+            await Task.WhenAll(Enumerable.Range(0, 100).Select(i => Task.Run(() =>
+            {
+                using var scope = container.BeginLifetimeScope();
+                scope.Resolve<IPooledService>();
+            })));
+
+            container.Dispose();
+        });
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void MatchingScopePolicyAppliesAlongsideCustomProvider()
+    {
+        var builder = new ContainerBuilder();
+
+        var provider = new TrackingObjectPoolProvider();
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerMatchingLifetimeScope(ctx => trackingPolicy, ctx => provider, "tag");
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope("tag"))
+        {
+            scope.Resolve<IPooledService>();
+            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+        }
+
+        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
+        Assert.Equal(1, provider.CreateCount);
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void MatchingScopeUsesCustomProvider()
+    {
+        var builder = new ContainerBuilder();
+
+        var provider = new TrackingObjectPoolProvider();
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerMatchingLifetimeScope(ctx => provider, "tag");
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope("tag"))
+        {
+            var instance = scope.Resolve<IPooledService>();
+            Assert.NotNull(instance);
+        }
+
+        Assert.Equal(1, provider.CreateCount);
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void PolicyAppliesAlongsideCustomProvider()
+    {
+        var builder = new ContainerBuilder();
+
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+        var provider = new TrackingObjectPoolProvider();
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerLifetimeScope(ctx => trackingPolicy, ctx => provider);
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope())
+        {
+            scope.Resolve<IPooledService>();
+
+            // The policy is mid-Get (out of the pool) during the scope.
+            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+        }
+
+        // Return brings the count back down.
+        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
+        Assert.Equal(1, provider.CreateCount);
+
+        container.Dispose();
+    }
+
+    [Fact]
     public void PooledComponentHooksFireWithCustomProvider()
     {
         var builder = new ContainerBuilder();
@@ -125,60 +236,47 @@ public class CustomPoolProviderTests
     }
 
     [Fact]
-    public void PolicyAppliesAlongsideCustomProvider()
+    public void ProviderFactoryOverloadSelectedForObjectPoolProviderLambda()
     {
         var builder = new ContainerBuilder();
 
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-        var provider = new TrackingObjectPoolProvider();
+        // Register an ObjectPoolProvider so the lambda's return type is ObjectPoolProvider,
+        // which must bind to the provider overload rather than the policy-factory overload.
+        builder.RegisterInstance<ObjectPoolProvider>(new TrackingObjectPoolProvider());
 
         builder.RegisterType<PooledComponent>()
                .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => trackingPolicy, ctx => provider);
+               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<ObjectPoolProvider>());
 
         var container = builder.Build();
 
         using (var scope = container.BeginLifetimeScope())
         {
-            scope.Resolve<IPooledService>();
-
-            // The policy is mid-Get (out of the pool) during the scope.
-            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+            Assert.NotNull(scope.Resolve<IPooledService>());
         }
-
-        // Return brings the count back down.
-        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
-        Assert.Equal(1, provider.CreateCount);
 
         container.Dispose();
     }
 
     [Fact]
-    public void SharedProviderBuildsOnePoolPerPooledType()
+    public void ResolvesPooledInstanceFromCustomProvider()
     {
         var builder = new ContainerBuilder();
 
-        var sharedProvider = new TrackingObjectPoolProvider();
-        builder.RegisterInstance(sharedProvider).As<TrackingObjectPoolProvider>();
+        var provider = new TrackingObjectPoolProvider();
 
         builder.RegisterType<PooledComponent>()
                .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<TrackingObjectPoolProvider>());
-
-        builder.RegisterType<OtherPooledComponent>()
-               .As<OtherPooledComponent>()
-               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<TrackingObjectPoolProvider>());
+               .PooledInstancePerLifetimeScope(ctx => provider);
 
         var container = builder.Build();
 
         using (var scope = container.BeginLifetimeScope())
         {
-            scope.Resolve<IPooledService>();
-            scope.Resolve<OtherPooledComponent>();
+            var instance = scope.Resolve<IPooledService>();
+            Assert.NotNull(instance);
+            Assert.IsType<PooledComponent>(instance);
         }
-
-        // One shared provider built both pools (Create<PooledComponent> and Create<OtherPooledComponent>).
-        Assert.Equal(2, sharedProvider.CreateCount);
 
         container.Dispose();
     }
@@ -214,129 +312,31 @@ public class CustomPoolProviderTests
     }
 
     [Fact]
-    public void MatchingScopeUsesCustomProvider()
+    public void SharedProviderBuildsOnePoolPerPooledType()
     {
         var builder = new ContainerBuilder();
 
-        var provider = new TrackingObjectPoolProvider();
+        var sharedProvider = new TrackingObjectPoolProvider();
+        builder.RegisterInstance(sharedProvider).As<TrackingObjectPoolProvider>();
 
         builder.RegisterType<PooledComponent>()
                .As<IPooledService>()
-               .PooledInstancePerMatchingLifetimeScope(ctx => provider, "tag");
+               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<TrackingObjectPoolProvider>());
+
+        builder.RegisterType<OtherPooledComponent>()
+               .As<OtherPooledComponent>()
+               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<TrackingObjectPoolProvider>());
 
         var container = builder.Build();
 
-        using (var scope = container.BeginLifetimeScope("tag"))
-        {
-            var instance = scope.Resolve<IPooledService>();
-            Assert.NotNull(instance);
-        }
-
-        Assert.Equal(1, provider.CreateCount);
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void MatchingScopePolicyAppliesAlongsideCustomProvider()
-    {
-        var builder = new ContainerBuilder();
-
-        var provider = new TrackingObjectPoolProvider();
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerMatchingLifetimeScope(ctx => trackingPolicy, ctx => provider, "tag");
-
-        var container = builder.Build();
-
-        using (var scope = container.BeginLifetimeScope("tag"))
+        using (var scope = container.BeginLifetimeScope())
         {
             scope.Resolve<IPooledService>();
-            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+            scope.Resolve<OtherPooledComponent>();
         }
 
-        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
-        Assert.Equal(1, provider.CreateCount);
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void ContainerDisposalDisposesInstancesRetainedByCustomPool()
-    {
-        var builder = new ContainerBuilder();
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => new TrackingObjectPoolProvider());
-
-        var container = builder.Build();
-
-        IPooledService captured;
-
-        using (var scope = container.BeginLifetimeScope())
-        {
-            captured = scope.Resolve<IPooledService>();
-        }
-
-        // Returned to the (custom, disposable) pool but not disposed yet.
-        Assert.Equal(0, captured.DisposeCalled);
-
-        // Disposing the container disposes the wrapper, which cascades to the disposable pool,
-        // which disposes the instances it retained.
-        container.Dispose();
-
-        Assert.Equal(1, captured.DisposeCalled);
-    }
-
-    [Fact]
-    public async Task CustomProviderSupportsConcurrentScopes()
-    {
-        var builder = new ContainerBuilder();
-
-        var provider = new TrackingObjectPoolProvider();
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => provider);
-
-        var container = builder.Build();
-
-        var exception = await Record.ExceptionAsync(async () =>
-        {
-            await Task.WhenAll(Enumerable.Range(0, 100).Select(i => Task.Run(() =>
-            {
-                using var scope = container.BeginLifetimeScope();
-                scope.Resolve<IPooledService>();
-            })));
-
-            container.Dispose();
-        });
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void ProviderFactoryOverloadSelectedForObjectPoolProviderLambda()
-    {
-        var builder = new ContainerBuilder();
-
-        // Register an ObjectPoolProvider so the lambda's return type is ObjectPoolProvider,
-        // which must bind to the provider overload rather than the policy-factory overload.
-        builder.RegisterInstance<ObjectPoolProvider>(new TrackingObjectPoolProvider());
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<ObjectPoolProvider>());
-
-        var container = builder.Build();
-
-        using (var scope = container.BeginLifetimeScope())
-        {
-            Assert.NotNull(scope.Resolve<IPooledService>());
-        }
+        // One shared provider built both pools (Create<PooledComponent> and Create<OtherPooledComponent>).
+        Assert.Equal(2, sharedProvider.CreateCount);
 
         container.Dispose();
     }

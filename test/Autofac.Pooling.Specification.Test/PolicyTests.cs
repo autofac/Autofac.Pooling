@@ -9,37 +9,6 @@ namespace Autofac.Pooling.Specification.Test;
 public class PolicyTests
 {
     [Fact]
-    public void PolicyIsNotifiedAtCorrectPoints()
-    {
-        var builder = new ContainerBuilder();
-
-        var events = new List<string>();
-
-        var policy = new CustomPolicy<PooledComponent>(
-            (ctxt, param, getCallback) =>
-            {
-                events.Add("get");
-                return getCallback();
-            },
-            (instance) =>
-            {
-                events.Add("return");
-                return true;
-            });
-
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(policy);
-
-        var container = builder.Build();
-
-        using (var scope = container.BeginLifetimeScope())
-        {
-            scope.Resolve<IPooledService>();
-        }
-
-        Assert.Equal(new[] { "get", "return" }, events);
-    }
-
-    [Fact]
     public void PolicyCanChooseNotToGetFromThePool()
     {
         var builder = new ContainerBuilder();
@@ -159,6 +128,37 @@ public class PolicyTests
             });
 
         container.Dispose();
+    }
+
+    [Fact]
+    public void PolicyIsNotifiedAtCorrectPoints()
+    {
+        var builder = new ContainerBuilder();
+
+        var events = new List<string>();
+
+        var policy = new CustomPolicy<PooledComponent>(
+            (ctxt, param, getCallback) =>
+            {
+                events.Add("get");
+                return getCallback();
+            },
+            (instance) =>
+            {
+                events.Add("return");
+                return true;
+            });
+
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(policy);
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope())
+        {
+            scope.Resolve<IPooledService>();
+        }
+
+        Assert.Equal(new[] { "get", "return" }, events);
     }
 
     private class CustomPolicy<TLimit> : IPooledRegistrationPolicy<TLimit>

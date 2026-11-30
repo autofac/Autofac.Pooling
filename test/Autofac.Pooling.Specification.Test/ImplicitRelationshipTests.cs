@@ -10,61 +10,131 @@ namespace Autofac.Pooling.Specification.Test;
 public class ImplicitRelationshipTests
 {
     [Fact]
-    public void CanResolveOwnedInstance()
+    public void CanResolveCollectionOfPooledAndNonPooled()
+    {
+        var builder = new ContainerBuilder();
+
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy);
+        builder.RegisterType<OtherPooledComponent>().As<IPooledService>().InstancePerLifetimeScope();
+
+        var container = builder.Build();
+
+        using (var scope1 = container.BeginLifetimeScope())
+        {
+            var set = scope1.Resolve<IList<IPooledService>>();
+
+            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+
+            Assert.IsType<PooledComponent>(set[0]);
+            Assert.IsType<OtherPooledComponent>(set[1]);
+        }
+
+        // Lifetime scope dispose puts it back in the pool.
+        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void CanResolveCollectionOfTwoDifferentPoolsOfSameLimitType()
+    {
+        var builder = new ContainerBuilder();
+
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+        var otherTrackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy);
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(otherTrackingPolicy);
+
+        var container = builder.Build();
+
+        using (var scope1 = container.BeginLifetimeScope())
+        {
+            scope1.Resolve<IList<IPooledService>>();
+
+            // The important point is that each pool goes up by one, meaning that we can track different pools
+            // for the same limit type.
+            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+            Assert.Equal(1, otherTrackingPolicy.OutOfPoolCount);
+        }
+
+        // Lifetime scope dispose puts it back in the pool.
+        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
+        Assert.Equal(0, otherTrackingPolicy.OutOfPoolCount);
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void CanResolveCollectionOfTwoDifferentPoolsOfSameService()
+    {
+        var builder = new ContainerBuilder();
+
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+        var otherTrackingPolicy = new PoolTrackingPolicy<OtherPooledComponent>();
+
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy);
+        builder.RegisterType<OtherPooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(otherTrackingPolicy);
+
+        var container = builder.Build();
+
+        using (var scope1 = container.BeginLifetimeScope())
+        {
+            var set = scope1.Resolve<IList<IPooledService>>();
+
+            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+            Assert.Equal(1, otherTrackingPolicy.OutOfPoolCount);
+
+            Assert.IsType<PooledComponent>(set[0]);
+            Assert.IsType<OtherPooledComponent>(set[1]);
+        }
+
+        // Lifetime scope dispose puts it back in the pool.
+        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
+        Assert.Equal(0, otherTrackingPolicy.OutOfPoolCount);
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void CanResolveFuncInstance()
     {
         var builder = new ContainerBuilder();
 
         var activateCounter = 0;
 
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope()
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy)
             .OnActivated(args => activateCounter++);
 
         var container = builder.Build();
 
         using (var scope1 = container.BeginLifetimeScope())
         {
-            var owned1 = scope1.Resolve<Owned<IPooledService>>();
+            var callback = scope1.Resolve<Func<IPooledService>>();
 
-            var owned2 = scope1.Resolve<Owned<IPooledService>>();
+            // Not activated yet.
+            Assert.Equal(0, activateCounter);
+            Assert.Equal(0, trackingPolicy.OutOfPoolCount);
 
-            // 2 instance per owned should have been activated.
-            Assert.Equal(2, activateCounter);
+            // Access the value.
+            Assert.NotNull(callback());
 
-            // Disposing of the owned returns to the pool.
-            owned1.Dispose();
-            owned2.Dispose();
+            // Now it's activated.
+            Assert.Equal(1, activateCounter);
+            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+
+            // Access the value (will use the shared value).
+            Assert.NotNull(callback());
+
+            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
         }
 
-        container.Dispose();
-    }
-
-    [Fact]
-    public void CanResolveMetaInstance()
-    {
-        var builder = new ContainerBuilder();
-
-        var activateCounter = 0;
-
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope()
-            .OnActivated(args => activateCounter++)
-            .WithMetadata("key", "value");
-
-        var container = builder.Build();
-
-        var scope1 = container.BeginLifetimeScope();
-        var meta1 = scope1.Resolve<Meta<IPooledService>>();
-
-        Assert.Equal("value", meta1.Metadata["key"]);
-
-        var scope2 = container.BeginLifetimeScope();
-        var meta2 = scope2.Resolve<Meta<IPooledService>>();
-
-        Assert.Equal("value", meta2.Metadata["key"]);
-
-        Assert.Equal(2, activateCounter);
-
-        scope1.Dispose();
-        scope2.Dispose();
+        // Lifetime scope dispose puts it back in the pool.
+        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
 
         container.Dispose();
     }
@@ -123,131 +193,61 @@ public class ImplicitRelationshipTests
     }
 
     [Fact]
-    public void CanResolveFuncInstance()
+    public void CanResolveMetaInstance()
     {
         var builder = new ContainerBuilder();
 
         var activateCounter = 0;
 
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope()
+            .OnActivated(args => activateCounter++)
+            .WithMetadata("key", "value");
 
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy)
+        var container = builder.Build();
+
+        var scope1 = container.BeginLifetimeScope();
+        var meta1 = scope1.Resolve<Meta<IPooledService>>();
+
+        Assert.Equal("value", meta1.Metadata["key"]);
+
+        var scope2 = container.BeginLifetimeScope();
+        var meta2 = scope2.Resolve<Meta<IPooledService>>();
+
+        Assert.Equal("value", meta2.Metadata["key"]);
+
+        Assert.Equal(2, activateCounter);
+
+        scope1.Dispose();
+        scope2.Dispose();
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void CanResolveOwnedInstance()
+    {
+        var builder = new ContainerBuilder();
+
+        var activateCounter = 0;
+
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope()
             .OnActivated(args => activateCounter++);
 
         var container = builder.Build();
 
         using (var scope1 = container.BeginLifetimeScope())
         {
-            var callback = scope1.Resolve<Func<IPooledService>>();
+            var owned1 = scope1.Resolve<Owned<IPooledService>>();
 
-            // Not activated yet.
-            Assert.Equal(0, activateCounter);
-            Assert.Equal(0, trackingPolicy.OutOfPoolCount);
+            var owned2 = scope1.Resolve<Owned<IPooledService>>();
 
-            // Access the value.
-            Assert.NotNull(callback());
+            // 2 instance per owned should have been activated.
+            Assert.Equal(2, activateCounter);
 
-            // Now it's activated.
-            Assert.Equal(1, activateCounter);
-            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
-
-            // Access the value (will use the shared value).
-            Assert.NotNull(callback());
-
-            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
+            // Disposing of the owned returns to the pool.
+            owned1.Dispose();
+            owned2.Dispose();
         }
-
-        // Lifetime scope dispose puts it back in the pool.
-        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void CanResolveCollectionOfPooledAndNonPooled()
-    {
-        var builder = new ContainerBuilder();
-
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy);
-        builder.RegisterType<OtherPooledComponent>().As<IPooledService>().InstancePerLifetimeScope();
-
-        var container = builder.Build();
-
-        using (var scope1 = container.BeginLifetimeScope())
-        {
-            var set = scope1.Resolve<IList<IPooledService>>();
-
-            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
-
-            Assert.IsType<PooledComponent>(set[0]);
-            Assert.IsType<OtherPooledComponent>(set[1]);
-        }
-
-        // Lifetime scope dispose puts it back in the pool.
-        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void CanResolveCollectionOfTwoDifferentPoolsOfSameService()
-    {
-        var builder = new ContainerBuilder();
-
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-        var otherTrackingPolicy = new PoolTrackingPolicy<OtherPooledComponent>();
-
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy);
-        builder.RegisterType<OtherPooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(otherTrackingPolicy);
-
-        var container = builder.Build();
-
-        using (var scope1 = container.BeginLifetimeScope())
-        {
-            var set = scope1.Resolve<IList<IPooledService>>();
-
-            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
-            Assert.Equal(1, otherTrackingPolicy.OutOfPoolCount);
-
-            Assert.IsType<PooledComponent>(set[0]);
-            Assert.IsType<OtherPooledComponent>(set[1]);
-        }
-
-        // Lifetime scope dispose puts it back in the pool.
-        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
-        Assert.Equal(0, otherTrackingPolicy.OutOfPoolCount);
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void CanResolveCollectionOfTwoDifferentPoolsOfSameLimitType()
-    {
-        var builder = new ContainerBuilder();
-
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-        var otherTrackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(trackingPolicy);
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerLifetimeScope(otherTrackingPolicy);
-
-        var container = builder.Build();
-
-        using (var scope1 = container.BeginLifetimeScope())
-        {
-            scope1.Resolve<IList<IPooledService>>();
-
-            // The important point is that each pool goes up by one, meaning that we can track different pools
-            // for the same limit type.
-            Assert.Equal(1, trackingPolicy.OutOfPoolCount);
-            Assert.Equal(1, otherTrackingPolicy.OutOfPoolCount);
-        }
-
-        // Lifetime scope dispose puts it back in the pool.
-        Assert.Equal(0, trackingPolicy.OutOfPoolCount);
-        Assert.Equal(0, otherTrackingPolicy.OutOfPoolCount);
 
         container.Dispose();
     }

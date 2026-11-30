@@ -41,6 +41,20 @@ public class PooledLifetimeScopeTests
     }
 
     [Fact]
+    public void MatchingScopeNotFoundErrorThrownWithPooledRegistration()
+    {
+        var builder = new ContainerBuilder();
+
+        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerMatchingLifetimeScope("tag");
+
+        var container = builder.Build();
+
+        using var scope = container.BeginLifetimeScope();
+
+        Assert.Throws<DependencyResolutionException>(() => scope.Resolve<IPooledService>());
+    }
+
+    [Fact]
     public void MatchingScopeSharesPooledInstanceWithNestedScopes()
     {
         var builder = new ContainerBuilder();
@@ -70,20 +84,6 @@ public class PooledLifetimeScopeTests
         }
 
         Assert.Equal(0, tracking.OutOfPoolCount);
-    }
-
-    [Fact]
-    public void MatchingScopeNotFoundErrorThrownWithPooledRegistration()
-    {
-        var builder = new ContainerBuilder();
-
-        builder.RegisterType<PooledComponent>().As<IPooledService>().PooledInstancePerMatchingLifetimeScope("tag");
-
-        var container = builder.Build();
-
-        using var scope = container.BeginLifetimeScope();
-
-        Assert.Throws<DependencyResolutionException>(() => scope.Resolve<IPooledService>());
     }
 
     [Fact]

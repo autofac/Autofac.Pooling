@@ -8,14 +8,6 @@ namespace Autofac.Pooling.Test;
 public class DefaultPooledRegistrationPolicyTests
 {
     [Fact]
-    public void Ctor_SuppliedMaximumRetained()
-    {
-        var policy = new DefaultPooledRegistrationPolicy<PooledComponent>(3);
-
-        Assert.Equal(3, policy.MaximumRetained);
-    }
-
-    [Fact]
     public void Ctor_DefaultMaximumRetained()
     {
         var policy = new DefaultPooledRegistrationPolicy<PooledComponent>();
@@ -24,18 +16,26 @@ public class DefaultPooledRegistrationPolicyTests
     }
 
     [Fact]
+    public void Ctor_NegativeMaximumRetained()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new DefaultPooledRegistrationPolicy<PooledComponent>(-1));
+    }
+
+    [Fact]
+    public void Ctor_SuppliedMaximumRetained()
+    {
+        var policy = new DefaultPooledRegistrationPolicy<PooledComponent>(3);
+
+        Assert.Equal(3, policy.MaximumRetained);
+    }
+
+    [Fact]
     public void Ctor_ZeroMaximumRetained()
     {
         var policy = new DefaultPooledRegistrationPolicy<PooledComponent>(0);
 
         Assert.Equal(0, policy.MaximumRetained);
-    }
-
-    [Fact]
-    public void Ctor_NegativeMaximumRetained()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new DefaultPooledRegistrationPolicy<PooledComponent>(-1));
     }
 
     [Fact]

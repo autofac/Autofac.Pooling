@@ -8,8 +8,11 @@ namespace Autofac.Pooling.Specification.Test;
 public class PolicyFactoryTests
 {
     [Fact]
-    public void PolicyFactoryRegistrationResolvesAcrossScopes()
+    public void ContainerDisposalDisposesInstancesRetainedByPolicyFactoryPool()
     {
+        // Regression test: the policyFactory path stores a PooledInstanceContext wrapper as the pool
+        // instance. That wrapper must be IDisposable and cascade disposal to the underlying
+        // DisposableObjectPool, otherwise retained disposable instances leak at container shutdown.
         var builder = new ContainerBuilder();
 
         builder.RegisterType<PooledComponent>()
@@ -18,43 +21,19 @@ public class PolicyFactoryTests
 
         var container = builder.Build();
 
-        Assert.NotNull(container);
-
-        using (var scope1 = container.BeginLifetimeScope())
-        {
-            scope1.Resolve<IPooledService>();
-        }
-
-        using (var scope2 = container.BeginLifetimeScope())
-        {
-            scope2.Resolve<IPooledService>();
-        }
-
-        container.Dispose();
-    }
-
-    [Fact]
-    public void PolicyFromContainerResolvesPooledInstance()
-    {
-        var builder = new ContainerBuilder();
-
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-        builder.RegisterInstance(trackingPolicy).As<IPooledRegistrationPolicy<PooledComponent>>();
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<IPooledRegistrationPolicy<PooledComponent>>());
-
-        var container = builder.Build();
+        IPooledService pooledInstance;
 
         using (var scope = container.BeginLifetimeScope())
         {
-            var instance = scope.Resolve<IPooledService>();
-            Assert.NotNull(instance);
-            Assert.IsType<PooledComponent>(instance);
+            pooledInstance = scope.Resolve<IPooledService>();
         }
 
+        // Returned to the pool, but not disposed.
+        Assert.Equal(0, pooledInstance.DisposeCalled);
+
         container.Dispose();
+
+        Assert.Equal(1, pooledInstance.DisposeCalled);
     }
 
     [Fact]
@@ -126,25 +105,26 @@ public class PolicyFactoryTests
     }
 
     [Fact]
-    public void PolicyFactoryWorksWithMatchingScope()
+    public void PolicyFactoryRegistrationResolvesAcrossScopes()
     {
         var builder = new ContainerBuilder();
 
-        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
-        builder.RegisterInstance(trackingPolicy).As<IPooledRegistrationPolicy<PooledComponent>>();
-
         builder.RegisterType<PooledComponent>()
                .As<IPooledService>()
-               .PooledInstancePerMatchingLifetimeScope(
-                   ctx => ctx.Resolve<IPooledRegistrationPolicy<PooledComponent>>(),
-                   "tag");
+               .PooledInstancePerLifetimeScope(ctx => new DefaultPooledRegistrationPolicy<PooledComponent>());
 
         var container = builder.Build();
 
-        using (var scope = container.BeginLifetimeScope("tag"))
+        Assert.NotNull(container);
+
+        using (var scope1 = container.BeginLifetimeScope())
         {
-            var instance = scope.Resolve<IPooledService>();
-            Assert.NotNull(instance);
+            scope1.Resolve<IPooledService>();
+        }
+
+        using (var scope2 = container.BeginLifetimeScope())
+        {
+            scope2.Resolve<IPooledService>();
         }
 
         container.Dispose();
@@ -179,35 +159,6 @@ public class PolicyFactoryTests
     }
 
     [Fact]
-    public void ContainerDisposalDisposesInstancesRetainedByPolicyFactoryPool()
-    {
-        // Regression test: the policyFactory path stores a PooledInstanceContext wrapper as the pool
-        // instance. That wrapper must be IDisposable and cascade disposal to the underlying
-        // DisposableObjectPool, otherwise retained disposable instances leak at container shutdown.
-        var builder = new ContainerBuilder();
-
-        builder.RegisterType<PooledComponent>()
-               .As<IPooledService>()
-               .PooledInstancePerLifetimeScope(ctx => new DefaultPooledRegistrationPolicy<PooledComponent>());
-
-        var container = builder.Build();
-
-        IPooledService pooledInstance;
-
-        using (var scope = container.BeginLifetimeScope())
-        {
-            pooledInstance = scope.Resolve<IPooledService>();
-        }
-
-        // Returned to the pool, but not disposed.
-        Assert.Equal(0, pooledInstance.DisposeCalled);
-
-        container.Dispose();
-
-        Assert.Equal(1, pooledInstance.DisposeCalled);
-    }
-
-    [Fact]
     public async Task PolicyFactorySupportsConcurrentScopes()
     {
         var builder = new ContainerBuilder();
@@ -230,6 +181,55 @@ public class PolicyFactoryTests
         });
 
         Assert.Null(exception);
+    }
+
+    [Fact]
+    public void PolicyFactoryWorksWithMatchingScope()
+    {
+        var builder = new ContainerBuilder();
+
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+        builder.RegisterInstance(trackingPolicy).As<IPooledRegistrationPolicy<PooledComponent>>();
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerMatchingLifetimeScope(
+                   ctx => ctx.Resolve<IPooledRegistrationPolicy<PooledComponent>>(),
+                   "tag");
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope("tag"))
+        {
+            var instance = scope.Resolve<IPooledService>();
+            Assert.NotNull(instance);
+        }
+
+        container.Dispose();
+    }
+
+    [Fact]
+    public void PolicyFromContainerResolvesPooledInstance()
+    {
+        var builder = new ContainerBuilder();
+
+        var trackingPolicy = new PoolTrackingPolicy<PooledComponent>();
+        builder.RegisterInstance(trackingPolicy).As<IPooledRegistrationPolicy<PooledComponent>>();
+
+        builder.RegisterType<PooledComponent>()
+               .As<IPooledService>()
+               .PooledInstancePerLifetimeScope(ctx => ctx.Resolve<IPooledRegistrationPolicy<PooledComponent>>());
+
+        var container = builder.Build();
+
+        using (var scope = container.BeginLifetimeScope())
+        {
+            var instance = scope.Resolve<IPooledService>();
+            Assert.NotNull(instance);
+            Assert.IsType<PooledComponent>(instance);
+        }
+
+        container.Dispose();
     }
 
     private class PolicyConfig

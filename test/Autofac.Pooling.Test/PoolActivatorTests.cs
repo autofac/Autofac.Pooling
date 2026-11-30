@@ -10,12 +10,14 @@ namespace Autofac.Pooling.Test;
 public class PoolActivatorTests
 {
     [Fact]
-    public void Ctor_NullService()
+    public void Ctor_NoProviderFactory()
     {
-        Assert.Throws<ArgumentNullException>(() =>
-            new PoolActivator<PooledComponent>(
-                null!,
-                _ => new DefaultPooledRegistrationPolicy<PooledComponent>()));
+        // The provider factory may be omitted; the default provider is used.
+        using var activator = new PoolActivator<PooledComponent>(
+            new UniqueService(),
+            _ => new DefaultPooledRegistrationPolicy<PooledComponent>());
+
+        Assert.Equal(typeof(PooledComponent), activator.LimitType);
     }
 
     [Fact]
@@ -28,14 +30,12 @@ public class PoolActivatorTests
     }
 
     [Fact]
-    public void Ctor_NoProviderFactory()
+    public void Ctor_NullService()
     {
-        // The provider factory may be omitted; the default provider is used.
-        using var activator = new PoolActivator<PooledComponent>(
-            new UniqueService(),
-            _ => new DefaultPooledRegistrationPolicy<PooledComponent>());
-
-        Assert.Equal(typeof(PooledComponent), activator.LimitType);
+        Assert.Throws<ArgumentNullException>(() =>
+            new PoolActivator<PooledComponent>(
+                null!,
+                _ => new DefaultPooledRegistrationPolicy<PooledComponent>()));
     }
 
     [Fact]

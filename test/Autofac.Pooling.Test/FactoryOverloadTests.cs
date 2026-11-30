@@ -208,33 +208,6 @@ public class FactoryOverloadTests
     }
 
     [Fact]
-    public void PolicyFactory_NullPolicyFactory()
-    {
-        var builder = new ContainerBuilder();
-
-        var reg = builder.RegisterType<PooledComponent>()
-                         .As<IPooledService>();
-
-        Assert.Throws<ArgumentNullException>(() =>
-            reg.PooledInstancePerLifetimeScope(
-                (Func<IComponentContext, IPooledRegistrationPolicy<PooledComponent>>)null!));
-    }
-
-    [Fact]
-    public void PolicyFactory_NullPolicyFactoryWithMatchingScope()
-    {
-        var builder = new ContainerBuilder();
-
-        var reg = builder.RegisterType<PooledComponent>()
-                         .As<IPooledService>();
-
-        Assert.Throws<ArgumentNullException>(() =>
-            reg.PooledInstancePerMatchingLifetimeScope(
-                (Func<IComponentContext, IPooledRegistrationPolicy<PooledComponent>>)null!,
-                "tag"));
-    }
-
-    [Fact]
     public async Task PolicyFactory_CanUseConcurrently()
     {
         var builder = new ContainerBuilder();

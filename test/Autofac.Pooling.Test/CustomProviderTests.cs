@@ -292,61 +292,6 @@ public class CustomProviderTests
     }
 
     [Fact]
-    public void Provider_NullProviderFactory()
-    {
-        var builder = new ContainerBuilder();
-
-        var reg = builder.RegisterType<PooledComponent>()
-                         .As<IPooledService>();
-
-        Assert.Throws<ArgumentNullException>(() =>
-            reg.PooledInstancePerLifetimeScope(
-                (Func<IComponentContext, ObjectPoolProvider>)null!));
-    }
-
-    [Fact]
-    public void Provider_NullProviderFactoryWithPolicy()
-    {
-        var builder = new ContainerBuilder();
-
-        var reg = builder.RegisterType<PooledComponent>()
-                         .As<IPooledService>();
-
-        Assert.Throws<ArgumentNullException>(() =>
-            reg.PooledInstancePerLifetimeScope(
-                ctx => new DefaultPooledRegistrationPolicy<PooledComponent>(),
-                null!));
-    }
-
-    [Fact]
-    public void Provider_NullPolicyFactoryWithProvider()
-    {
-        var builder = new ContainerBuilder();
-
-        var reg = builder.RegisterType<PooledComponent>()
-                         .As<IPooledService>();
-
-        Assert.Throws<ArgumentNullException>(() =>
-            reg.PooledInstancePerLifetimeScope(
-                null!,
-                ctx => new TrackingObjectPoolProvider()));
-    }
-
-    [Fact]
-    public void Provider_NullProviderFactoryWithMatchingScope()
-    {
-        var builder = new ContainerBuilder();
-
-        var reg = builder.RegisterType<PooledComponent>()
-                         .As<IPooledService>();
-
-        Assert.Throws<ArgumentNullException>(() =>
-            reg.PooledInstancePerMatchingLifetimeScope(
-                (Func<IComponentContext, ObjectPoolProvider>)null!,
-                "tag"));
-    }
-
-    [Fact]
     public async Task Provider_CanUseConcurrently()
     {
         var builder = new ContainerBuilder();

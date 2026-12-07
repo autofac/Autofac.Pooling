@@ -45,7 +45,11 @@ public class TrackingObjectPoolProvider : ObjectPoolProvider
     {
         private readonly IPooledObjectPolicy<T> _policy;
         private readonly ConcurrentQueue<T> _items = new();
+#if NET9_0_OR_GREATER
+        private readonly Lock _syncRoot = new();
+#else
         private readonly object _syncRoot = new();
+#endif
         private bool _disposed;
 
         public TrackingObjectPool(IPooledObjectPolicy<T> policy)
